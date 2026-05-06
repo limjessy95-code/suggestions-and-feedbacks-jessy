@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    function isStaff() {
+      return isSignedIn() && getUserData().role in ['admin', 'staff'];
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && getUserData().role == 'admin';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isStaff());
+      allow create: if isSignedIn() && request.auth.uid == userId && !request.resource.data.keys().hasAny(['role']);
+      allow update: if isAdmin();
+    }
+
+    // Feedback collection
+    match /feedback/{feedbackId} {
+      function isValidFeedback(data) {
+        return data.name is string && data.name.size() <= 100 &&
+               data.message is string && data.message.size() <= 2000 &&
+               data.category in ['Complaint', 'Suggestion', 'Service Request', 'Infrastructure Concern', 'Health and Sanitation', 'Safety and Security', 'Others'] &&
+               data.status in ['Pending', 'In Review', 'Resolved', 'Rejected'] &&
+               data.sentiment in ['Positive', 'Neutral', 'Negative'] &&
+               data.urgency in ['Low', 'Medium', 'High'];
+      }
+
+      // Public can create feedback
+      allow create: if isValidFeedback(request.resource.data) && 
+                      request.resource.data.status == 'Pending';
+      
+      // Staff can read all, residents can only read public or their own (if we had userId, but here we use isPublic for general browse)
+      allow list: if isStaff() || (resource.data.isPublic == true);
+      allow get: if isStaff() || resource.data.isPublic == true;
+      
+      // Only staff/admin can update
+      allow update: if isStaff() && isValidFeedback(request.resource.data);
+      
+      // Only admin can delete
+      allow delete: if isAdmin();
+    }
+  }
+}

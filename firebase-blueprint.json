@@ -1,0 +1,65 @@
+{
+  "entities": {
+    "Feedback": {
+      "title": "Feedback",
+      "description": "Resident suggestions, complaints, and concerns.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "contactNumber": { "type": "string" },
+        "address": { "type": "string" },
+        "zone": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["Complaint", "Suggestion", "Service Request", "Infrastructure Concern", "Health and Sanitation", "Safety and Security", "Others"]
+        },
+        "message": { "type": "string" },
+        "sentiment": {
+          "type": "string",
+          "enum": ["Positive", "Neutral", "Negative"]
+        },
+        "urgency": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "In Review", "Resolved", "Rejected"]
+        },
+        "assignedStaffId": { "type": "string" },
+        "adminNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "isPublic": { "type": "boolean" },
+        "response": { "type": "string" }
+      },
+      "required": ["name", "category", "message", "createdAt", "status"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Staff and Admin users.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "staff"]
+        },
+        "name": { "type": "string" }
+      },
+      "required": ["uid", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/feedback/{feedbackId}": {
+      "schema": "Feedback",
+      "description": "Feedback collection."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and roles."
+    }
+  }
+}
